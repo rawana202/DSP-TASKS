@@ -64,54 +64,31 @@ def write_signal_file(path, kind, first_column, second_column):
 
 
 # ---------------------------------------------------------------------------
-# 2) One smart code for both DFT and IDFT (using the Fast Fourier Transform)
+# 2) One smart code for both DFT and IDFT (the normal direct formula)
 # ---------------------------------------------------------------------------
 # DFT : X(k) = sum over n of x(n) * e^(-j 2 pi k n / N)
 # IDFT: x(n) = (1/N) * sum over k of X(k) * e^(+j 2 pi k n / N)
 # The only differences are the SIGN in the power (- or +) and dividing by N.
 # So one function does both: inverse=False -> DFT, inverse=True -> IDFT.
+# Remember: e^(j*angle) = cos(angle) + j*sin(angle)
 
 def fourier_transform(values, inverse=False):
-    values = [complex(value) for value in values]   # work with complex numbers
-    if not values:
+    N = len(values)                              # number of samples
+    if N == 0:
         raise ValueError("The signal is empty.")
-    sign = 1 if inverse else -1                     # + for IDFT, - for DFT
-    result = fast_fourier(values, sign)
-    if inverse:
-        count = len(values)
-        result = [value / count for value in result]   # IDFT divides by N
-    return result
+    sign = 1 if inverse else -1                  # + for IDFT, - for DFT
 
-
-def fast_fourier(values, sign):
-    # FFT idea (divide and conquer): split the signal into the samples at even
-    # positions and at odd positions, transform each half (smaller problem),
-    # then join the two halves. Each level costs N steps and there are log2(N)
-    # levels, so the total work is N log N instead of N * N.
-    count = len(values)
-    if count == 1:
-        return values[:]                            # the transform of 1 sample is itself
-
-    if count % 2 == 1:
-        # Odd length cannot be split in two equal halves, so use the
-        # direct formula for this piece (still correct, just slower).
-        return [
-            sum(
-                values[n] * cmath.exp(sign * 2j * math.pi * k * n / count)
-                for n in range(count)
-            )
-            for k in range(count)
-        ]
-
-    even_part = fast_fourier(values[0::2], sign)    # samples 0, 2, 4, ...
-    odd_part = fast_fourier(values[1::2], sign)     # samples 1, 3, 5, ...
-    half = count // 2
-    result = [0j] * count
-    for k in range(half):
-        # "Twiddle factor": rotates the odd part by the right angle.
-        twiddle = cmath.exp(sign * 2j * math.pi * k / count) * odd_part[k]
-        result[k] = even_part[k] + twiddle          # first half of the output
-        result[k + half] = even_part[k] - twiddle   # second half (same work reused)
+    result = []
+    for k in range(N):                           # one output value for each k
+        total = 0
+        for n in range(N):                       # add up all the inputs
+            # (k * n) % N keeps the angle small: the wave repeats every N steps,
+            # and small angles give more accurate cos/sin.
+            angle = sign * 2 * math.pi * ((k * n) % N) / N
+            total += values[n] * complex(math.cos(angle), math.sin(angle))
+        if inverse:
+            total = total / N                    # only the IDFT divides by N
+        result.append(total)
     return result
 
 

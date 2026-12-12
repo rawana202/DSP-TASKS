@@ -40,6 +40,11 @@ def test_dft():
     )
 
     # Step 3: run each function in signalcompare.py.
+    # SignalComapreAmplitude also checks "exactly equal", and tiny computer
+    # leftovers (like ...156 vs ...150 at the 15th digit) would fail it.
+    # So we round BOTH lists to 10 decimals first, the same way for both.
+    expected_amplitude = [round(value, 10) for value in expected_amplitude]
+    our_amplitude = [round(value, 10) for value in our_amplitude]
     amplitude_ok = SignalComapreAmplitude(expected_amplitude, our_amplitude)
     # RoundPhaseShift moves every phase into [0, 2*pi), so -pi and +pi
     # (the same angle) become the same number before comparing.
