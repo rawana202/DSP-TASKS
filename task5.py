@@ -63,38 +63,27 @@ def write_signal_file(path, kind, first_column, second_column):
     Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-# ---------------------------------------------------------------------------
-# 2) One smart code for both DFT and IDFT (the normal direct formula)
-# ---------------------------------------------------------------------------
-# DFT : X(k) = sum over n of x(n) * e^(-j 2 pi k n / N)
-# IDFT: x(n) = (1/N) * sum over k of X(k) * e^(+j 2 pi k n / N)
-# The only differences are the SIGN in the power (- or +) and dividing by N.
-# So one function does both: inverse=False -> DFT, inverse=True -> IDFT.
-# Remember: e^(j*angle) = cos(angle) + j*sin(angle)
+
 
 def fourier_transform(values, inverse=False):
-    N = len(values)                              # number of samples
+    N = len(values)                             
     if N == 0:
         raise ValueError("The signal is empty.")
-    sign = 1 if inverse else -1                  # + for IDFT, - for DFT
+    sign = 1 if inverse else -1                
 
     result = []
-    for k in range(N):                           # one output value for each k
+    for k in range(N):                          
         total = 0
-        for n in range(N):                       # add up all the inputs
-            # (k * n) % N keeps the angle small: the wave repeats every N steps,
-            # and small angles give more accurate cos/sin.
+        for n in range(N):
             angle = sign * 2 * math.pi * ((k * n) % N) / N
             total += values[n] * complex(math.cos(angle), math.sin(angle))
         if inverse:
-            total = total / N                    # only the IDFT divides by N
+            total = total / N                    
         result.append(total)
     return result
 
 
-# ---------------------------------------------------------------------------
-# 3) Small helpers for amplitude / phase
-# ---------------------------------------------------------------------------
+# Small helpers for amplitude / phase
 
 def clean(value, tolerance=1e-9):
     # Computers leave tiny leftovers like 1e-15 instead of 0, so make them 0.
@@ -245,7 +234,7 @@ def create_page(parent):
             try:
                 fs = read_sampling_frequency()
             except ValueError:
-                fs = len(first_column)   # no Fs yet: Fs = N makes the x-axis just k
+                fs = len(first_column)  
             draw_spectrum(first_column, second_column, fs)
             status.set(f"{name}: frequency signal, {len(first_column)} components. Press IDFT to reconstruct.")
 
@@ -258,7 +247,7 @@ def create_page(parent):
             messagebox.showerror("Check input", str(error), parent=page)
             return
         indices, samples = state["time"]
-        spectrum = fourier_transform(samples)                 # the smart code, DFT mode
+        spectrum = fourier_transform(samples)               
         amplitudes, phases = to_amplitude_phase(spectrum)
         state["spectrum"] = spectrum                          # keep it so IDFT can use it
         state["result"] = ("frequency", amplitudes, phases)
@@ -330,7 +319,6 @@ def create_page(parent):
     ttk.Button(controls, text="DFT", command=run_dft).pack(side="left", padx=4)
     ttk.Button(controls, text="IDFT", command=run_idft).pack(side="left", padx=4)
     def run_tests():
-        # Load task5/test_task5.py by its path and run the course test cases.
         import importlib.util
 
         test_path = Path(__file__).resolve().parent / "task5" / "test_task5.py"
