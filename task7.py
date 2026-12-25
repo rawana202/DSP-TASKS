@@ -162,7 +162,7 @@ def create_page(parent):
     tr_band_var = tk.StringVar(value="500")
     status = tk.StringVar(value="Load a time-domain signal, set filter specs, and click Apply Filter.")
 
-    ttk.Label(page, text="Task 6 — FIR Filter Design & Application", font=("Segoe UI", 16, "bold")).pack(
+    ttk.Label(page, text="Task 7 — FIR Filter Design & Application", font=("Segoe UI", 16, "bold")).pack(
         pady=8
     )
 

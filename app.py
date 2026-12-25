@@ -1,6 +1,5 @@
 import tkinter as tk
-import task1, task2, task3, task4, task5
-import task7
+import task1, task2, task3, task4, task5, task6, task7
 
 
 window = tk.Tk()
@@ -18,7 +17,7 @@ content.pack(side="right", fill="both", expand=True)
 
 #tasks files
 tasks = [
-    task1, task2, task3, task4, task5, task7
+    task1, task2, task3, task4, task5, task6, task7
 ]
 
 #page for each task
