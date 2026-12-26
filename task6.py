@@ -4,12 +4,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 
-# ---------------------------------------------------------------------------
-# 1) Reading signal files
-# ---------------------------------------------------------------------------
-# Two kinds of files are used in this task:
-#   a) Normal signal files: 3 header lines (type, periodic, N) then "index value" lines.
-#   b) Class / test files (point 3): just one number per line, no header, no index.
+#Reading signal files
 
 def read_signal(path):
     lines = [line.strip() for line in Path(path).read_text(encoding="utf-8-sig").splitlines()
@@ -41,10 +36,9 @@ def correlate(signal1, signal2):
     if N == 0 or len(signal2) != N:
         raise ValueError("The two signals must have the same number of samples.")
 
-    # The normalization value (it is the same for every j).
     energy1 = sum(value * value for value in signal1)
     energy2 = sum(value * value for value in signal2)
-    normalizer = math.sqrt(energy1 * energy2) / N
+    normalizer = math.sqrt(energy1 * energy2)  /N
     if normalizer == 0:
         raise ValueError("A signal with all zeros cannot be correlated.")
 
@@ -53,15 +47,12 @@ def correlate(signal1, signal2):
         total = 0
         for n in range(N):
             total += signal1[n] * signal2[(n + j) % N]
-        r = total / N 
+        r = total /N
         result.append(r / normalizer)
     return result
 
 
-# 3) Time delay with correlation
-# The shift j where the correlation is the biggest (in absolute value) is the
-# number of samples one signal is delayed from the other.
-# Delay in seconds = j / Fs  (each sample takes 1/Fs seconds).
+# Time delay with correlation
 
 def time_delay(signal1, signal2, sampling_frequency):
     if sampling_frequency <= 0:
@@ -74,23 +65,7 @@ def time_delay(signal1, signal2, sampling_frequency):
     return best_lag, best_lag / sampling_frequency, correlation
 
 
-# ---------------------------------------------------------------------------
-# 4) Classification (template matching)
-# ---------------------------------------------------------------------------
-# For each class:
-#   - correlate the test signal with every template of that class,
-#   - keep the MAX correlation value of each template,
-#   - take the AVERAGE of those max values.
-# The test signal belongs to the class with the bigger average.
-
-def remove_mean(samples):
-    # The EOG signals all sit around ~130. That constant level is the same in
-    # every file, so it makes every correlation ~0.999 and hides the real shape.
-    # Subtracting the average keeps only the shape (the up/down movement).
-    average = sum(samples) / len(samples)
-    return [value - average for value in samples]
-
-
+#Classification
 def class_score(test_samples, templates):
     max_values = [max(correlate(test_samples, template)) for template in templates]
     return sum(max_values) / len(max_values)
@@ -99,9 +74,6 @@ def class_score(test_samples, templates):
 def classify(test_samples, class_a_templates, class_b_templates):
     if not class_a_templates or not class_b_templates:
         raise ValueError("Load the templates of both classes first.")
-    test_samples = remove_mean(test_samples)
-    class_a_templates = [remove_mean(template) for template in class_a_templates]
-    class_b_templates = [remove_mean(template) for template in class_b_templates]
     score_a = class_score(test_samples, class_a_templates)
     score_b = class_score(test_samples, class_b_templates)
     winner = "Class A" if score_a >= score_b else "Class B"
@@ -109,18 +81,15 @@ def classify(test_samples, class_a_templates, class_b_templates):
 
 
 # ---------------------------------------------------------------------------
-# 5) The GUI page
-# ---------------------------------------------------------------------------
-
+#The GUI page
 def create_page(parent):
-    # Imported here so the calculation functions also work without a GUI backend.
     from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
     from matplotlib.figure import Figure
 
     page = ttk.Frame(parent)
-    signals = [None, None]                  # (indices, samples) of signal 1 and 2
-    classes = {"A": [], "B": []}            # list of templates (samples) per class
-    test_signal = [None]                    # samples of the signal to classify
+    signals = [None, None]
+    classes = {"A": [], "B": []}
+    test_signal = [None]
     sampling_frequency = tk.StringVar(value="")
     status = tk.StringVar(value="Load two signals to correlate, or load class templates to classify.")
 
@@ -260,7 +229,7 @@ def create_page(parent):
         bottom_axes.grid(True, axis="y")
         canvas.draw_idle()
         set_table(("Class", "Average max correlation"),
-                  [("Class A", f"{score_a:.6f}"), ("Class B", f"{score_b:.6f}")])
+                  [("Class A", f"{score_a:.5f}"), ("Class B", f"{score_b:.5f}")])
         status.set(f"The test signal belongs to {winner}.")
 
     signal_buttons = []
